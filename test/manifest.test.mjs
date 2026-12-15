@@ -75,6 +75,7 @@ describe('manifest', () => {
     // the whole dependency: the `agentPresets` service it injects belongs to it, and a
     // generation that renames the service fails this range first.
     assert.deepEqual(Object.keys(manifest.peerDependencies), ['@deepseek-ai/dsh'])
-    assert.equal(manifest.peerDependencies['@deepseek-ai/dsh'], '^0.2.0-rc.1')
+    assert.equal(manifest.peerDependencies['@deepseek-ai/dsh'], '^0.3.0-rc.2')
+    assert.equal(manifest.engines.dsh, '^0.3.0-rc.2')
   })
 })

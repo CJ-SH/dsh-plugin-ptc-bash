@@ -13,7 +13,7 @@
 #   3. this header.
 #
 # The "anchor turn" of the mode this was derived from is deliberately absent:
-# `tool-executor-ptc` registers `run_code` + the PTC-only prompt section for the whole
+# `tool-registry-ptc` registers `run_code` + the PTC-only prompt section for the whole
 # session, so the first turn already runs on `run_code` and no durable tool catalog is
 # injected (0.2.2 folded the older `tool-presentation` row into that executor).
 #
@@ -88,9 +88,6 @@
 # they need no realm. The `fs` service and its policy stay in the host.
 - id: tool-fs
   name: '@deepseek-ai/dsh-tool-fs'
-  config:
-    # Set true to add the apply_patch tool beside edit.
-    applyPatch: false
 
 - id: tool-fs-search
   name: '@deepseek-ai/dsh-tool-fs-search'
@@ -124,6 +121,9 @@
 # carries whatever the deployment registered globally (repository plugins).
 - id: skill-filesystem
   name: '@deepseek-ai/dsh-skill-filesystem'
+  config:
+    customSkillDirs:
+      - !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills')
 
 - id: tool-skill
   name: '@deepseek-ai/dsh-tool-skill'
@@ -280,22 +280,22 @@
 # section, and it waits for the host's `ptcRuntime` rather than assuming it - so a
 # deployment that composes no TypeScript runtime fails this preset at mount, naming
 # this id, instead of at the first request. 0.2.2 folded the older
-# `tool-presentation` row into this executor.
-- id: tool-executor-ptc
-  name: '@deepseek-ai/dsh-tool-executor-ptc'
+# `tool-presentation` row into this row.
+- id: tool-registry-ptc
+  name: '@deepseek-ai/dsh-tool-registry-ptc'
 
 - id: present
   name: '@deepseek-ai/dsh-tool-present'
 
-# Upstream 0.2.2 row: the Office document tools, in the shipped order.
-- id: tool-office
-  name: '@deepseek-ai/dsh-tool-office'
+# Upstream row: the document tools, in the shipped order.
+- id: tool-document
+  name: '@deepseek-ai/dsh-tool-document'
 
 - id: tool-plugin-manager
   name: '@deepseek-ai/dsh-plugin-manager/tools'
-  disabled: true
+  disabled: !!js "!ctx.get('profileContext')"
 
-# Upstream row: the marketplace surface, disabled by default like the manager.
+# Upstream row: the marketplace surface, stays disabled by default.
 - id: tool-plugin-market
   name: '@deepseek-ai/dsh-plugin-market/tools'
   disabled: true

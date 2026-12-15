@@ -116,7 +116,7 @@ async function locate() {
       // preflight runs before a row is admitted.
       appBoot: await import(pathToFileURL(join(dirname(appBootEntry), 'lib', 'index.js')).href),
       dialect: {
-        load: (text) => require('js-yaml').load(text, { schema: require('@deepseek-ai/cordis-plugin-include').entryListSchema }),
+        load: (text) => require('@deepseek-ai/cordis-plugin-include').parseEntryYaml(text),
       },
     }
     located = installed
@@ -338,14 +338,19 @@ describe('presets/ptc-bash as the installed harness reads it', () => {
     // participate in the range, and an incompatible range denies this row at startup.
     assert.equal(found.appBoot.evaluatePluginCompatibility(manifest), undefined)
     // Proof that the gate is really being asked, and not answering green for everything.
-    // The issue object names the unmet peers under `requirements` (0.2.1 renamed the
+    // The issue object names the unmet requirements under `requirements` (0.2.1 renamed the
     // field from the earlier `peers`); reading the old name would silently compare
-    // `undefined` and pass for every manifest.
-    const wrong = { ...manifest, peerDependencies: { '@deepseek-ai/dsh': '^0.1.5-rc.1' } }
-    assert.deepEqual(found.appBoot.evaluatePluginCompatibility(wrong)?.requirements, { '@deepseek-ai/dsh': '^0.1.5-rc.1' })
-    // A manifest that declares no peer at all is admitted silently, which is exactly why
-    // the range above is the only thing between an incompatible upgrade and a dead row.
-    const undeclared = { ...manifest }
+    // `undefined` and pass for every manifest. 0.3.0 reads `engines.dsh` alone when it is
+    // present, so that is the range to falsify here.
+    const wrong = { ...manifest, engines: { ...manifest.engines, dsh: '^0.2.0-rc.1' } }
+    assert.deepEqual(found.appBoot.evaluatePluginCompatibility(wrong)?.requirements, { 'engines.dsh': '^0.2.0-rc.1' })
+    // With no `engines.dsh`, the peer range decides instead — which is why it stays declared.
+    const peerOnly = { ...manifest, engines: { node: manifest.engines.node } }
+    const wrongPeer = { ...peerOnly, peerDependencies: { '@deepseek-ai/dsh': '^0.1.5-rc.1' } }
+    assert.deepEqual(found.appBoot.evaluatePluginCompatibility(wrongPeer)?.requirements, { '@deepseek-ai/dsh': '^0.1.5-rc.1' })
+    // A manifest that declares neither requirement is admitted silently, which is exactly
+    // why the ranges above are the only thing between an incompatible upgrade and a dead row.
+    const undeclared = { ...manifest, engines: { node: manifest.engines.node } }
     delete undeclared.peerDependencies
     assert.equal(found.appBoot.evaluatePluginCompatibility(undeclared), undefined)
   })

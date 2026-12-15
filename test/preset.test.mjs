@@ -30,9 +30,9 @@ const OFFICIAL_TOP_LEVEL_ROWS = [
   'tool-ask-user',
   'tool-todo',
   'tool-web',
-  'tool-executor-ptc',
+  'tool-registry-ptc',
   'present',
-  'tool-office',
+  'tool-document',
   'tool-plugin-manager',
   'tool-plugin-market',
 ]
@@ -71,11 +71,11 @@ describe('presets/ptc-bash', () => {
     assert.match(composition, /^- id: dsh-bash-win\n  name: \.\/dsh-bash-win\.mjs\n  disabled: !!js process\.platform !== 'win32'$/m)
   })
 
-  it('declares PTC once through the executor row and stays free of the anchor-turn machinery', () => {
-    // 0.2.2 folded the old `tool-presentation` row into `tool-executor-ptc`: the executor
-    // registers `run_code`, so PTC no longer arrives as a `mode: ptc` declaration, and two
+  it('declares PTC once through the registry row and stays free of the anchor-turn machinery', () => {
+    // 0.3.0 renamed `tool-executor-ptc` to `tool-registry-ptc`: the row registers
+    // `run_code`, so PTC no longer arrives as a `mode: ptc` declaration, and two
     // rows would register the surface twice.
-    assert.match(composition, /^- id: tool-executor-ptc\n  name: '@deepseek-ai\/dsh-tool-executor-ptc'$/m)
+    assert.match(composition, /^- id: tool-registry-ptc\n  name: '@deepseek-ai\/dsh-tool-registry-ptc'$/m)
     assert.ok(!composition.includes('@deepseek-ai/dsh-agent-tool-presentation'))
     assert.ok(!composition.includes('mode: ptc'))
     assert.ok(!composition.includes('tool-catalog'))
@@ -106,7 +106,7 @@ describe('presets/ptc-bash', () => {
     // the assertions tolerate them rather than pinning the prose.
     assert.match(composition, /^    - id: workflow-ptc\n^      name: '@deepseek-ai\/dsh-workflow-ptc'\n(?:^      #.*\n)*^      disabled: true$/m)
     assert.match(composition, /^    - id: tool-workflow\n^      name: '@deepseek-ai\/dsh-tool-workflow'\n(?:^      #.*\n)*^      disabled: true$/m)
-    assert.match(composition, /^- id: tool-plugin-manager\n  name: '@deepseek-ai\/dsh-plugin-manager\/tools'\n  disabled: true$/m)
+    assert.match(composition, /^- id: tool-plugin-manager\n  name: '@deepseek-ai\/dsh-plugin-manager\/tools'\n  disabled: !!js "!ctx\.get\('profileContext'\)"$/m)
     assert.match(composition, /^- id: tool-plugin-market\n  name: '@deepseek-ai\/dsh-plugin-market\/tools'\n  disabled: true$/m)
     // Upstream 0.2.1-rc.2 removed the ralph row; keeping it here would drift.
     assert.ok(!composition.includes('tool-ralph'))
