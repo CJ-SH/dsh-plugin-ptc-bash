@@ -43,7 +43,7 @@ dsh plugin --profile web remove dsh-plugin-ptc-bash
 
 ## 技术说明
 
-- 需要 `@deepseek-ai/dsh` `^0.2.0-rc.1`；不兼容的升级会在启动时拒绝本行并在 stderr 给出原因。
+- 需要 `@deepseek-ai/dsh` `^0.3.0-rc.2`；不兼容的升级会在启动时拒绝本行并在 stderr 给出原因。
 - 预设 id 不得与其他已声明预设重名，重名时本包只 warn、不注册。
 - 改 `presets/ptc-bash/**` 不触发热重挂载：都要重启 `dsh web`，且只对**新开的会话**生效。
 - `bash` 工具默认超时 `120000`ms、单次上限 `600000`ms、每路输出可见上限 `64000` 字节（保留尾部，截断时给出 spill 文件路径）。

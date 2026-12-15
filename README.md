@@ -43,7 +43,7 @@ dsh plugin --profile web remove dsh-plugin-ptc-bash
 
 ## Technical notes
 
-- Requires `@deepseek-ai/dsh` `^0.2.0-rc.1`; an incompatible upgrade is rejected at startup with the reason on stderr.
+- Requires `@deepseek-ai/dsh` `^0.3.0-rc.2`; an incompatible upgrade is rejected at startup with the reason on stderr.
 - The preset id must not collide with another declared preset; on a collision this package only warns and does not register.
 - Editing `presets/ptc-bash/**` does not trigger a hot remount: you must restart `dsh web`, and the change only affects **newly opened sessions**.
 - The `bash` tool defaults to a `120000` ms timeout, a `600000` ms per-call cap, and a `64000`-byte visible output cap (the tail is kept, and a truncated result reports the spill file path).

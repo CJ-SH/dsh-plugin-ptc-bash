@@ -16,11 +16,11 @@
 - 注册表按**声明方 loader 的基准**挂载，`./` 会被解析到 profile 而不是本包，因此相对行
   （`./dsh-bash-win.mjs`、`./workspace-instructions.mjs`）发成 **file URL**。
 - 零运行时依赖：宿主半边只用 node 内置模块、**不 import 任何 `@deepseek-ai/*` 包**（组合文件由包内自带的
-  小读取器解析，测试用装机自带的 `js-yaml` + `entryListSchema` 逐行比对它）。它只通过
-  `inject: ['agentPresets']` 使用注册表服务：缺该服务的 profile 里本行**不激活**而不是报错。
-- `peerDependencies` 声明 `@deepseek-ai/dsh: ^0.2.0-rc.1`：0.2.0 的兼容门禁只校验
-  `@deepseek-ai/dsh` / `@deepseek-ai/dsh-*` 的 peer，**不声明就静默放行**；声明后不兼容的升级会在启动时
-  拒绝本行并在 stderr 给出原因。
+  小读取器解析，测试用装机自带的 `@deepseek-ai/cordis-plugin-include` 的 `parseEntryYaml` 方言逐行比对它）。
+  它只通过 `inject: ['agentPresets']` 使用注册表服务：缺该服务的 profile 里本行**不激活**而不是报错。
+- `engines.dsh` 与 `peerDependencies['@deepseek-ai/dsh']` 均声明 `^0.3.0-rc.2`：兼容门禁有 `engines.dsh`
+  时只看它，否则校验 `@deepseek-ai/dsh` / `@deepseek-ai/dsh-*` 的 peer，**都不声明就静默放行**；声明后
+  不兼容的升级会在启动时拒绝本行并在 stderr 给出原因。
 - 预设 id 不得与已声明的预设重名：注册表会抛 `Duplicate agent preset: ptc-bash`，本包**只 warn 不注册**
   （`apply` 不抛错；不再有 0.1.x 那种「内置根优先、重名静默忽略」）。
 - 预设文件必须随包存在：相对行发成 file URL 后指向本包 `presets/ptc-bash/` 下的真实文件，文件缺失时该行
@@ -39,25 +39,35 @@
 | `workspace-instructions`（新增） | AGENTS.md/CLAUDE.md 指令链进系统提示词；官方 `agent-instructions` 的重复注入被替换为标记消息 |
 | `tool-schedule` | 官方行：四个 `schedule_*` 定时提醒工具；依赖宿主 `schedule` 服务，未组合时该行 pending 而不注册 |
 | `workflow-ptc` / `tool-workflow` | 官方行：编排引擎与它的消费方。官方在 `ptc` 里默认**两行全禁用**——PTC 模式的编排面只有 `run_code` + subagent 工具——本预设跟随上游（0.2.1 上游已删除 `tool-ralph` 行） |
-| `tool-plugin-manager` / `tool-plugin-market` | 官方行：模型侧插件管理与市场入口，官方默认均 `disabled`，本预设跟随上游 |
-| `tool-executor-ptc` | 官方行：注册 `run_code` 与 PTC-only 提示词段，PTC 从首回合生效。**0.2.2 把旧的 `tool-presentation`（`mode: ptc`）并进这一行**，两行并存会重复注册同一面 |
-| `tool-office` | 官方行（0.2.2 新增）：Office 文档工具 |
+| `tool-plugin-manager` / `tool-plugin-market` | 官方行：模型侧插件管理与市场入口；manager 仅在有 `profileContext` 时启用（`disabled: !!js "!ctx.get('profileContext')"`），market 保持 `disabled: true`，本预设跟随上游 |
+| `tool-registry-ptc` | 官方行：注册 `run_code` 与 PTC-only 提示词段，PTC 从首回合生效。**0.3.0 由 `tool-executor-ptc` 改名**；0.2.2 把旧的 `tool-presentation`（`mode: ptc`）并进这一行，两行并存会重复注册同一面 |
+| `tool-document` | 官方行：文档工具（0.3.0 由 `tool-office` 改名） |
 | `tool-subagent-control` | 官方行：**0.2.2 把 `list_agents` 并回本行**——旧的 `…/list-agents` 子路径不再导出；`interrupt: false` 关掉 `interrupt_agent`，消息与发现工具照常 |
-| 其余行 | 与官方 `ptc` 逐行一致（`/goal`、`web_fetch`、subagent 模型选择 `modelSelection`+`modelDiscovery`、`tool-fs.applyPatch` 等配置同上游默认） |
+| 其余行 | 与官方 `ptc` 逐行一致（`/goal`、`web_fetch`、subagent 模型选择 `modelSelection`+`modelDiscovery`、`skill-filesystem.customSkillDirs` 等配置同上游默认） |
 
 ### 上游对齐记录
 
-当前对齐到 **dsh 0.2.2**。输入是装机自带的 `@deepseek-ai/dsh-web-app/presets/ptc.patch.yml`
+当前对齐到 **dsh 0.3.0-rc.2**。输入是装机自带的 `@deepseek-ai/dsh-web-app/presets/ptc.patch.yml`
 （`insert[0].config.plugins`），本包 26 个顶层行 = 官方 24 行 + 本包 2 个本地行。
 
-0.2.2 相对 0.2.1 的行/配置变化（本次已全部跟进）：
+0.3.0-rc.2 相对 0.2.2 的行/配置变化（本次已全部跟进）：
+
+| 变化 | 处理 |
+|---|---|
+| `tool-executor-ptc` → `tool-registry-ptc`（包 `@deepseek-ai/dsh-tool-executor-ptc` → `@deepseek-ai/dsh-tool-registry-ptc`） | 改名 |
+| `tool-office` → `tool-document`（包 `@deepseek-ai/dsh-tool-office` → `@deepseek-ai/dsh-tool-document`） | 改名 |
+| `skill-filesystem` 新增 `config.customSkillDirs`（`!!js` 表达式） | 照抄上游 |
+| `tool-plugin-manager` 的 `disabled: true` → `disabled: !!js "!ctx.get('profileContext')"` | 照抄上游 |
+| `tool-fs` 移除 `config.applyPatch`（apply_patch 跟随 edit 默认开启） | 删除该配置 |
+
+0.2.2 相对 0.2.1 的行/配置变化（历史，已跟进）：
 
 | 变化 | 处理 |
 |---|---|
 | 新增 `tool-executor-ptc`、`tool-office` | 补齐 |
 | 移除 `tool-presentation`（PTC 声明并入 executor） | 删除该行 |
 | 移除 `tool-subagent-control/list-agents` 子路径（`list_agents` 并入主入口） | 删除该行 |
-| `tool-fs.applyPatch`、`tool-subagent-control.interrupt` 新配置 | 补 `false` |
+| `tool-fs.applyPatch`、`tool-subagent-control.interrupt` 新配置 | 补 `false`（`applyPatch` 已在 0.3.0 上游移除） |
 | `tool-subagent` 的 `modelSelectionSettings` → `modelSelection` + `modelDiscovery` | 改名并补齐 |
 
 **事故记录（2026-11-24）**：预设曾长期保留 `tool-subagent-list-agents` 行。0.2.2 删掉该子路径后，这一行
@@ -149,7 +159,7 @@ rm -rf "$DSH_HOME/.agent-presets/ptc-bash"            # 只在清理 0.1.x 的�
 
 - **宿主半边**在 `lib/`：只用 node 内置模块与注册表服务，不含任何 `@deepseek-ai/*` 依赖。
 - **组合读取**：`presets/ptc-bash/agent.cordis.yml` 由包内自带的读取器解析，测试用装机自带的
-  `js-yaml` + `entryListSchema` 逐行比对，确认声明与磁盘一致。
+  `@deepseek-ai/cordis-plugin-include` 的 `parseEntryYaml` 方言逐行比对，确认声明与磁盘一致。
 - **派生脚本（不是黑箱）**：`agent.cordis.yml` 与 `workspace-instructions.mjs` 由上游产物派生
   （`dsh-bash-win.mjs` 早期同样是派生件，现已在本仓库自行维护，派生脚本不覆盖它）；
   `tools/derive-preset.mjs` 把派生过程写成可重跑、带断言的脚本：
@@ -194,8 +204,8 @@ node --check presets/ptc-bash/workspace-instructions.mjs
    `entryListProblem` 只验形状，改名/删包它看不出来（0.1.5→0.1.6 的 `dsh-workflow-worker-thread` 改名正是如此，
    而且它就在一行 `disabled: true` 上，所以查找**不跳过 disabled 行**）；
 4. `@deepseek-ai/dsh-app-boot` 的 `evaluatePluginCompatibility`——启动期兼容门禁本身，用本包的
-   `peerDependencies` 跑一次（离线、无副作用），不必等下一次重启才知道本行会不会被拒；
-5. 与装机随包 `ptc` 预设的逐行 diff——装机 0.2.0 以 `@deepseek-ai/dsh-web-app/presets/ptc.patch.yml`
+   `engines.dsh` / `peerDependencies` 跑一次（离线、无副作用），不必等下一次重启才知道本行会不会被拒；
+5. 与装机随包 `ptc` 预设的逐行 diff——装机以 `@deepseek-ai/dsh-web-app/presets/ptc.patch.yml`
    的 `insert[0].config.plugins` 分发该预设。
 
 **装机在、但缺注册表/声明插件时这些用例失败而不是 skip**：2026-09 的静默失效正是这种形态——旧定位器
