@@ -36,7 +36,7 @@
 | `tool-bash` | 官方行：非 win32 用沙箱 bash 执行器 |
 | `tool-pwsh` | 官方行：win32 的 pwsh，**保留为备用 shell** |
 | `dsh-bash-win`（新增） | win32 的 Git Bash `bash` 工具（首选 shell）；**每会话一个持久 shell**，参数集对齐官方（`description`/`timeoutMs`/`run_in_background`），后台任务用 `job_output`/`job_kill` 收集 |
-| `workspace-instructions`（新增） | AGENTS.md/CLAUDE.md 指令链进系统提示词；官方 `agent-instructions` 的重复注入被替换为标记消息 |
+| `workspace-instructions`（新增） | AGENTS.md/CLAUDE.md 指令链进系统提示词；官方 `agent-instructions` 的重复注入被替换为标记消息。追加的 section 带数值 `order`（`WORKSPACE_INSTRUCTIONS_ORDER` = 10300，排在所有官方 section 之后）——0.3.0-rc.2 会把 section 的 `order` 记进 `system/message` 事件，缺这个数值字段会让事件不可 JSON 序列化并中止该步 |
 | `tool-schedule` | 官方行：四个 `schedule_*` 定时提醒工具；依赖宿主 `schedule` 服务，未组合时该行 pending 而不注册 |
 | `workflow-ptc` / `tool-workflow` | 官方行：编排引擎与它的消费方。官方在 `ptc` 里默认**两行全禁用**——PTC 模式的编排面只有 `run_code` + subagent 工具——本预设跟随上游（0.2.1 上游已删除 `tool-ralph` 行） |
 | `tool-plugin-manager` / `tool-plugin-market` | 官方行：模型侧插件管理与市场入口；manager 仅在有 `profileContext` 时启用（`disabled: !!js "!ctx.get('profileContext')"`），market 保持 `disabled: true`，本预设跟随上游 |
