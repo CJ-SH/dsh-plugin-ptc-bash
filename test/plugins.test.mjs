@@ -573,5 +573,25 @@ describe('workspace-instructions', () => {
     assert.equal(out.sections[3].name, 'workspace-instructions')
     assert.equal(out.sections[3].text, '{{workspace_instructions}}')
     assert.match(out.variables.workspace_instructions, /root rules/)
+    // dsh 0.3.0-rc.2 admits a section's numeric `order` onto the `system/message` source; a
+    // section without one aborts the step with 'carries non-JSON-serializable data'.
+    assert.equal(out.sections[3].order, workspaceInstructions.WORKSPACE_INSTRUCTIONS_ORDER)
+    assert.ok(Number.isFinite(out.sections[3].order), 'the appended section carries a numeric order')
+    assert.ok(out.sections[3].order > 10200, 'the section sorts after every repository section')
+    assert.deepEqual(losslessJsonProblems(out.sections), [], 'the admitted sections are losslessly JSON-serializable')
   })
 })
+
+/** Mirrors the harness's lossless-JSON rule: an own property whose value is `undefined` (or any other non-JSON value) fails the event write. */
+function losslessJsonProblems(value, path = '$') {
+  if (value === null || typeof value === 'string' || typeof value === 'boolean') return []
+  if (typeof value === 'number') return Number.isFinite(value) && !Object.is(value, -0) ? [] : [path + ' is not a JSON number']
+  if (Array.isArray(value)) return value.flatMap((item, index) => losslessJsonProblems(item, path + '[' + index + ']'))
+  if (typeof value !== 'object') return [path + ' is ' + typeof value]
+  const problems = []
+  for (const key of Object.keys(value)) {
+    if (value[key] === undefined) problems.push(path + '.' + key + ' is undefined')
+    else problems.push(...losslessJsonProblems(value[key], path + '.' + key))
+  }
+  return problems
+}

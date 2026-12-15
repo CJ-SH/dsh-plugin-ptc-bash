@@ -65,6 +65,15 @@ export const PTC_SECTION_NAMES = ['tools:ptc-only', 'tools:sdk']
 export const WORKSPACE_INSTRUCTIONS_SECTION_NAME = 'workspace-instructions'
 export const WORKSPACE_INSTRUCTIONS_VARIABLE = 'workspace_instructions'
 
+/**
+ * Placement of the appended section. The harness concatenates sections by ascending
+ * `order` (ties by name) and records that number on the admitted `system/message` source;
+ * a section whose `order` is not a number makes the event non-JSON-serializable and aborts
+ * the step. 10300 places this section after every repository section (the last is
+ * `DEPLOYMENT_PERSONA_SUFFIX` = 10200).
+ */
+export const WORKSPACE_INSTRUCTIONS_ORDER = 10_300
+
 
 /** Tools whose executions touch workspace files and may trigger dynamic instruction discovery. */
 export const FILE_TOUCH_TOOL_NAMES = new Set(['read', 'write', 'edit', 'str_replace_editor'])
@@ -700,7 +709,7 @@ export function apply(ctx, config) {
 
     return {
       ...assembled,
-      sections: [...sections, { name: WORKSPACE_INSTRUCTIONS_SECTION_NAME, text: `{{${WORKSPACE_INSTRUCTIONS_VARIABLE}}}` }],
+      sections: [...sections, { name: WORKSPACE_INSTRUCTIONS_SECTION_NAME, order: WORKSPACE_INSTRUCTIONS_ORDER, text: `{{${WORKSPACE_INSTRUCTIONS_VARIABLE}}}` }],
       variables: { ...assembled.variables, [WORKSPACE_INSTRUCTIONS_VARIABLE]: text },
     }
   }, { prepend: true })

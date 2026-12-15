@@ -261,6 +261,26 @@ const erIdx = at(w, "    if (instructionSource !== 'system-prompt')", 'hint earl
 if (erIdx >= 0) { w.splice(erIdx, 1); notes.push('workspace-instructions: hint early return removed') }
 const hbIdx = at(w, "    if (instructionSource === 'hint') {", 'hint branch')
 if (hbIdx >= 0) { w.splice(hbIdx, 4); notes.push('workspace-instructions: hint branch removed') }
+// dsh 0.3.0-rc.2: the admitted `system/message` records each section's numeric `order`; a
+// section appended without one makes the event non-JSON-serializable and aborts the step.
+const ordVarIdx = at(w, "export const WORKSPACE_INSTRUCTIONS_VARIABLE = 'workspace_instructions'", 'section order constant')
+if (ordVarIdx >= 0) {
+  w.splice(ordVarIdx + 1, 0, '',
+    '/**',
+    ' * Placement of the appended section. The harness concatenates sections by ascending',
+    ' * `order` (ties by name) and records that number on the admitted `system/message` source;',
+    ' * a section whose `order` is not a number makes the event non-JSON-serializable and aborts',
+    ' * the step. 10300 places this section after every repository section (the last is',
+    ' * `DEPLOYMENT_PERSONA_SUFFIX` = 10200).',
+    ' */',
+    'export const WORKSPACE_INSTRUCTIONS_ORDER = 10_300')
+  notes.push('workspace-instructions: section order constant added')
+}
+const ordSecIdx = at(w, '      sections: [...narrowed, { name: WORKSPACE_INSTRUCTIONS_SECTION_NAME, text:', 'section append line')
+if (ordSecIdx >= 0) {
+  w[ordSecIdx] = '      sections: [...narrowed, { name: WORKSPACE_INSTRUCTIONS_SECTION_NAME, order: WORKSPACE_INSTRUCTIONS_ORDER, text: `{{${WORKSPACE_INSTRUCTIONS_VARIABLE}}}` }],'
+  notes.push('workspace-instructions: section order added')
+}
 w = WI_HEADER.concat(w)
 
 const keptLines = w.filter((line) => !line.includes('withWorkspaceLine(sections, context?.agent)'))
@@ -275,6 +295,7 @@ if (joined.y.includes('- id: tool-catalog')) problems.push('yml still references
 if (joined.y.includes('str_replace_editor')) problems.push('yml still references str_replace_editor')
 if (!joined.y.includes('- id: dsh-bash-win')) problems.push('yml missing dsh-bash-win row')
 if (!joined.y.includes('- id: workspace-instructions')) problems.push('yml missing workspace-instructions row')
+if (!joined.w.includes('order: WORKSPACE_INSTRUCTIONS_ORDER')) problems.push('workspace-instructions: the appended section has no numeric order')
 
 for (const key of ['y', 'w']) joined[key] = joined[key].split('`').join(BT)
 
